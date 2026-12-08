@@ -18,7 +18,7 @@ It is highly recommended to use an **ESP32** device. On **ESP8266** boards, limi
 
 ## Fonts
 
-Pixel Clock uses TTF-font from [Trip5](https://github.com/trip5/Matrix-Fonts).
+Pixel Clock uses MatrixChunky6 and MatrixChunky8 from [Trip5](https://github.com/trip5/Matrix-Fonts).
 
 ## Configuration
 

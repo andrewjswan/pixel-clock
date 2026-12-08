@@ -1,13 +1,66 @@
+# Runtime POSIX time zone for pixel_clock.
+#
+# ESPHome 2026.4 moved time zones into time::ParsedTimezone (one GLOBAL zone shared by every time
+# component) and 2026.9 removed RealTimeClock::set_timezone(), so a text entity can no longer push a
+# zone into a clock, and nothing on the device parses a zone string any more.
+#
+# The posix_tz helper component puts that ability back: it parses the POSIX string on the device and
+# applies the result to the global zone, which every clock (sntp, RTC and the display) then follows on
+# the next tick - no restart, no re-sync.
+#
+# Requires https://github.com/trip5/esphome-posix-tz
+#
+# This package expects the standard pixel_clock time block (a sntp clock with id: net_time), because
+# it adds the timezone to that component instead of declaring a second one.
+
+substitutions:
+  # Fallback POSIX zone (Europe/Kyiv / EET). Override it in your own YAML with your own POSIX string.
+  # POSIX only: an IANA name such as "Europe/Kyiv" cannot be parsed on the device and is rejected.
+  time_zone: "EET-2EEST,M3.5.0/3,M10.5.0/4"
+
+external_components:
+  - source:
+      type: git
+      url: https://github.com/trip5/esphome-posix-tz
+      ref: main
+    refresh: always
+    components: [ posix_tz ]
+
+# Required. Without it the component is never loaded and posix_tz.h never reaches the include path of
+# the lambdas below, which is the only reason this component exists.
+posix_tz:
+
+time:
+  # ESPHome only compiles its time zone support (USE_TIME_TIMEZONE) when a timezone is configured
+  # somewhere, and this same value is the codegen default zone, so boot is correct before any lambda
+  # runs. The runtime entity below then overrides it.
+  - platform: sntp
+    id: !extend net_time
+    timezone: ${time_zone}
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        # Apply a zone restored from flash. This does not rely on the text entity's on_value firing
+        # during restore, and it needs no network: the zone is pure local arithmetic.
+        - lambda: |-
+            if (!posix_tz::set_timezone(id(timezone_text).state))
+              posix_tz::set_timezone("${time_zone}");
+
 text:
+  # The id is timezone_text and the name is "Time Zone POSIX" to match this project's docs and the
+  # clock configurations. Note that the name, not the id, forms the Home Assistant entity id, so
+  # this entity appears as text.<device>_time_zone_posix.
   - platform: template
-    name: "Time Zone"
-    id: timezone
+    name: "Time Zone POSIX"
+    id: timezone_text
     optimistic: true
     min_length: 0
-    max_length: 15
+    max_length: 45
     mode: text
     restore_value: true
-    initial_value: "Europe/Kyiv"
+    initial_value: "${time_zone}"
     icon: mdi:airplane-time
     entity_category: config
     disabled_by_default: true
@@ -15,23 +68,11 @@ text:
       sorting_weight: 5
     on_value:
       then:
+        - delay: 250ms # let the state settle before acting on it
         - lambda: |-
-            set_timezone->execute(x.c_str());
-
-script:
-  - id: set_timezone
-    mode: restart
-    parameters:
-      timezone: string
-    then:
-      - wait_until:
-          condition: wifi.connected
-      - lambda: |-
-          ESP_LOGI("timezone", "Setting timezone: %s", timezone.c_str());
-          size_t start = timezone.find('<');
-          size_t end = timezone.find('>');
-          if (start != std::string::npos && end != std::string::npos && end > start)
-            timezone.replace(start, (end - start) + 1, "UTC");
-          net_time->set_timezone(timezone.c_str());
-          net_time->call_setup();
-          net_time->dump_config();
+            // invalid input changes nothing, so the entity reverts to the default zone
+            if (!posix_tz::set_timezone(x)) {
+              auto call = id(timezone_text).make_call();
+              call.set_value("${time_zone}");
+              call.perform();
+            }
