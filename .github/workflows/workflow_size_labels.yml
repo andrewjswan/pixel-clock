@@ -19,7 +19,3 @@ jobs:
     steps:
       - name: Add Size and Stability labels
         uses: victorx64/pr-label@v0
-        with:
-          # Optional pattern used to limit paths.
-          # See https://git-scm.com/docs/gitglossary#Documentation/gitglossary.txt-aiddefpathspecapathspec
-          git-pathspec: "':!Build/**' ':!**/TuningParameters/**' ':!libbluray'"
