@@ -24,7 +24,7 @@ external_components:
       url: https://github.com/trip5/esphome-posix-tz
       ref: main
     refresh: always
-    components: [ posix_tz ]
+    components: [posix_tz]
 
 # Required. Without it the component is never loaded and posix_tz.h never reaches the include path of
 # the lambdas below, which is the only reason this component exists.
@@ -68,7 +68,7 @@ text:
       sorting_weight: 5
     on_value:
       then:
-        - delay: 250ms # let the state settle before acting on it
+        - delay: 250ms  # let the state settle before acting on it
         - lambda: |-
             // invalid input changes nothing, so the entity reverts to the default zone
             if (!posix_tz::set_timezone(x)) {
