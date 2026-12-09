@@ -12,7 +12,7 @@ light:
   - platform: esp32_rmt_led_strip
     name: "Light"
     id: pixel_clock_light
-    rgb_order: GRB
+    channel_colors: GRB
     internal: true
     chipset: WS2812
     pin: $matrix_pin
