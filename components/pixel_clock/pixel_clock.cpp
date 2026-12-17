@@ -1407,6 +1407,7 @@ void PixelClock::tick() {
 #ifdef PIXEL_CLOCK_USE_TIMER
     uint8_t hold_timer = MAXQUEUE;
     float earliest_hold_end = INFINITY;
+    bool expired_shown = false;
 
     for (uint8_t i = 0; i < MAXQUEUE; i++) {
       if (this->queue[i]->mode != MODE_TIMER_SCREEN || this->queue[i]->endtime <= ts) {
@@ -1416,6 +1417,7 @@ void PixelClock::tick() {
       // Active countdown remaining time (excluding the 5000ms final 00:00 window)
       float rem_ms = (this->queue[i]->endtime - 5000.0f) - ts;
       if (rem_ms <= 0.0f) {
+        expired_shown = true;
         // Fire on_timer_finished once and force screen to front for the remaining 5s
         if (this->queue[i]->progressbar_color.w == 0) {
           this->queue[i]->progressbar_color.w = 1;
@@ -1425,7 +1427,6 @@ void PixelClock::tick() {
           }
           this->force_screen(this->queue[i]->icon_name, MODE_TIMER_SCREEN);
         }
-        hold_timer = MAXQUEUE;
         continue;
       }
 
@@ -1436,7 +1437,7 @@ void PixelClock::tick() {
       }
     }
 
-    if (hold_timer != MAXQUEUE && this->screen_pointer != hold_timer) {
+    if (!expired_shown && hold_timer != MAXQUEUE && this->screen_pointer != hold_timer) {
       this->queue[hold_timer]->screen_time_ = (this->queue[hold_timer]->endtime - 5000.0f) - ts;
       this->force_screen(this->queue[hold_timer]->icon_name, MODE_TIMER_SCREEN);
     }
