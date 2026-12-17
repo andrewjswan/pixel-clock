@@ -1046,6 +1046,11 @@ void PixelClock::setup() {
   register_service(&PixelClock::fire_screen, "fire_screen", {"lifetime", "screen_time"});
 #endif
 
+#ifdef PIXEL_CLOCK_USE_TIMER
+  register_service(&PixelClock::timer_screen, "timer_screen",
+                   {"icon_name", "lifetime", "hold", "screen_time", "default_font", "show_progress", "r", "g", "b"});
+#endif
+
 #ifdef PIXEL_CLOCK_ADV_CLOCK
   register_service(&PixelClock::set_clock_infotext_color, "set_clock_infotext_color",
                    {"left_r", "left_g", "left_b", "right_r", "right_g", "right_b", "default_font", "y_offset"});
@@ -1181,6 +1186,9 @@ void PixelClock::force_screen(std::string icon_name, int32_t mode) {
           (mode == MODE_ICON_TEXT_SCREEN) || (mode == MODE_RAINBOW_ICON_TEXT_SCREEN) || (mode == MODE_TEXT_PROGRESS) ||
 #ifdef PIXEL_CLOCK_ADV_BITMAP
           (mode == MODE_BITMAP_SCREEN) ||
+#endif
+#ifdef PIXEL_CLOCK_USE_TIMER
+          (mode == MODE_TIMER_SCREEN) ||
 #endif
           (mode == MODE_PROGNOSIS_SCREEN)) {
         if (this->queue[i]->icon_name != icon_name) {
@@ -1396,6 +1404,44 @@ void PixelClock::tick() {
   if (this->is_running && this->clock->now().is_valid()) {
     float ts = this->get_tick();
 
+#ifdef PIXEL_CLOCK_USE_TIMER
+    uint8_t hold_timer = MAXQUEUE;
+    float earliest_hold_end = INFINITY;
+
+    for (uint8_t i = 0; i < MAXQUEUE; i++) {
+      if (this->queue[i]->mode != MODE_TIMER_SCREEN || this->queue[i]->endtime <= ts) {
+        continue;
+      }
+
+      // Active countdown remaining time (excluding the 5000ms final 00:00 window)
+      float rem_ms = (this->queue[i]->endtime - 5000.0f) - ts;
+      if (rem_ms <= 0.0f) {
+        // Fire on_timer_finished once and force screen to front for the remaining 5s
+        if (this->queue[i]->progressbar_color.w == 0) {
+          this->queue[i]->progressbar_color.w = 1;
+          this->queue[i]->screen_time_ = 5000.0f;
+          for (auto *t : this->on_timer_finished_triggers_) {
+            t->process(this->queue[i]->icon_name);
+          }
+          this->force_screen(this->queue[i]->icon_name, MODE_TIMER_SCREEN);
+        }
+        hold_timer = MAXQUEUE;
+        break;
+      }
+
+      uint8_t hold_mode = this->queue[i]->progressbar_back_color.b;
+      if ((hold_mode == 2 || (hold_mode == 1 && rem_ms <= 60000.0f)) && this->queue[i]->endtime < earliest_hold_end) {
+        hold_timer = i;
+        earliest_hold_end = this->queue[i]->endtime;
+      }
+    }
+
+    if (hold_timer != MAXQUEUE && this->screen_pointer != hold_timer) {
+      this->queue[hold_timer]->screen_time_ = (this->queue[hold_timer]->endtime - 5000.0f) - ts;
+      this->force_screen(this->queue[hold_timer]->icon_name, MODE_TIMER_SCREEN);
+    }
+#endif
+
     if (millis() - this->last_scroll_time >= PIXEL_CLOCK_SCROLL_INTERVAL) {
       this->scroll_step++;
       this->last_scroll_time = millis();
@@ -1606,6 +1652,9 @@ void PixelClock::del_screen(std::string icon_name, int32_t mode) {
           (mode == MODE_BITMAP_SMALL) || (mode == MODE_RAINBOW_BITMAP_SMALL) ||
 #ifdef PIXEL_CLOCK_ADV_BITMAP
           (mode == MODE_BITMAP_SCREEN) ||
+#endif
+#ifdef PIXEL_CLOCK_USE_TIMER
+          (mode == MODE_TIMER_SCREEN) ||
 #endif
           (mode == MODE_PROGNOSIS_SCREEN)) {
         if (this->string_has_ending(id, "*")) {
@@ -2011,6 +2060,148 @@ void PixelClock::fire_screen(int32_t lifetime, int32_t screen_time) {
   }
   ESP_LOGD(TAG, "Fire screen: lifetime: %d screen_time:%d ", (int) lifetime, (int) screen_time);
   screen->status();
+}
+#endif
+
+#ifdef PIXEL_CLOCK_USE_TIMER
+void PixelClock::timer_screen(std::string iconname, int32_t lifetime, int32_t hold, int32_t screen_time,
+                              bool default_font, bool show_progress, int32_t r, int32_t g, int32_t b) {
+  std::string ic = get_icon_name(iconname);
+  std::string id = get_screen_id(iconname);
+
+  uint8_t icon = this->find_icon_checked_(ic);
+  PixelClock_Queue *screen = this->find_mode_icon_queue_element(MODE_TIMER_SCREEN, id);
+
+  uint16_t dur = static_cast<uint16_t>(std::clamp<int32_t>(lifetime, 1, 65535));
+  uint8_t hold_mode = static_cast<uint8_t>(std::clamp<int32_t>(hold, 0, 2));
+
+  screen->text = "";
+  screen->text_color = Color(r, g, b);
+  screen->default_font = default_font;
+  screen->mode = MODE_TIMER_SCREEN;
+  screen->icon_name = id;
+  screen->icon = icon;
+  screen->screen_time_ = screen_time * 1000.0f;
+  // Append 5000ms to endtime to hold "00:00" on display after countdown reaches zero
+  screen->endtime = this->get_tick() + dur * 1000.0f + 5000.0f;
+
+  // Pack timer metadata into existing Color fields (0 bytes extra RAM per queue slot):
+  // progressbar_back_color: r = duration high byte, g = duration low byte, b = hold mode (0..2), w = show progress (0/1)
+  screen->progressbar_back_color = Color((dur >> 8) & 0xFF, dur & 0xFF, hold_mode, show_progress ? 1 : 0);
+
+  // Initialize previous digits to avoid false flip-flop animation on first frame
+  uint8_t init_left = (dur >= 3600) ? (dur / 3600) : (dur / 60);
+  uint8_t init_right = (dur >= 3600) ? ((dur % 3600) / 60) : (dur % 60);
+  // progressbar_color: r = prev left digits, g = prev right digits, b = flip-flop step, w = finished trigger fired flag
+  screen->progressbar_color = Color(init_left, init_right, 0, 0);
+
+#ifdef PIXEL_CLOCK_USE_VERTICAL_SCROLL
+  screen->pixels_ = 0;
+  screen->scroll_reset = 32;
+#endif
+
+  for (auto *t : on_add_screen_triggers_) {
+    t->process(screen->icon_name, (uint8_t) screen->mode);
+  }
+  ESP_LOGD(TAG, "Timer screen icon: %d iconname: %s duration: %u hold: %u screen_time: %d", icon, iconname.c_str(),
+           dur, hold_mode, (int) screen_time);
+  screen->status();
+
+  if (hold_mode == 2) {
+    screen->screen_time_ = dur * 1000.0f;
+    this->force_screen(id, MODE_TIMER_SCREEN);
+  }
+}
+
+void PixelClock::draw_timer(uint16_t rem_sec, esphome::display::BaseFont *font, Color color, int32_t xpos, int32_t ypos,
+                            Color &state) {
+  // Format as HH:MM when >= 1 hour (3600s), otherwise MM:SS
+  uint8_t left = (rem_sec >= 3600) ? (rem_sec / 3600) : (rem_sec / 60);
+  uint8_t right = (rem_sec >= 3600) ? ((rem_sec % 3600) / 60) : (rem_sec % 60);
+  bool hide_sep = this->show_seconds && (rem_sec % 2 == 1) && (rem_sec > 0);
+
+#ifdef PIXEL_CLOCK_FLIP_FLOP
+  char left_buf[4];
+  char right_buf[4];
+  snprintf(left_buf, sizeof(left_buf), "%02d", left);
+  snprintf(right_buf, sizeof(right_buf), "%02d", right);
+
+  uint8_t w_left = this->GetTextWidth(font, "%s", left_buf);
+  uint8_t w_sep = this->GetTextWidth(font, "%s", ":");
+  uint8_t w_right = this->GetTextWidth(font, "%s", right_buf);
+  int32_t x = xpos - (w_left + w_sep + w_right) / 2;
+
+  uint8_t prev_left = state.r;
+  uint8_t prev_right = state.g;
+  uint8_t ystep = state.b;
+  uint8_t y = ystep / PIXEL_CLOCK_FLIP_FLOP_SPEED;
+  bool step = false;
+
+  // Left pair (HH or MM)
+  if (left != prev_left) {
+    step = true;
+    if (left / 10 != prev_left / 10) {
+      this->display->printf(x, ypos + y - 8, font, color, display::TextAlign::BASELINE_LEFT, "%d", (int) (left / 10));
+      this->display->printf(x, ypos + y, font, color, display::TextAlign::BASELINE_LEFT, "%d", (int) (prev_left / 10));
+    } else {
+      this->display->printf(x, ypos, font, color, display::TextAlign::BASELINE_LEFT, "%d", (int) (left / 10));
+    }
+    uint8_t xstep = this->GetTextWidth(font, "%c", left_buf[1]);
+    if (left % 10 != prev_left % 10) {
+      this->display->printf(x + xstep, ypos + y - 8, font, color, display::TextAlign::BASELINE_LEFT, "%d",
+                            (int) (left % 10));
+      this->display->printf(x + xstep, ypos + y, font, color, display::TextAlign::BASELINE_LEFT, "%d",
+                            (int) (prev_left % 10));
+    } else {
+      this->display->printf(x + xstep, ypos, font, color, display::TextAlign::BASELINE_LEFT, "%d", (int) (left % 10));
+    }
+  } else {
+    this->display->printf(x, ypos, font, color, display::TextAlign::BASELINE_LEFT, "%s", left_buf);
+  }
+  x += w_left;
+
+  // Colon separator
+  if (!hide_sep) {
+    this->display->printf(x, ypos, font, color, display::TextAlign::BASELINE_LEFT, ":");
+  }
+  x += w_sep;
+
+  // Right pair (MM or SS)
+  if (right != prev_right) {
+    step = true;
+    if (right / 10 != prev_right / 10) {
+      this->display->printf(x, ypos + y - 8, font, color, display::TextAlign::BASELINE_LEFT, "%d", (int) (right / 10));
+      this->display->printf(x, ypos + y, font, color, display::TextAlign::BASELINE_LEFT, "%d", (int) (prev_right / 10));
+    } else {
+      this->display->printf(x, ypos, font, color, display::TextAlign::BASELINE_LEFT, "%d", (int) (right / 10));
+    }
+    uint8_t xstep = this->GetTextWidth(font, "%c", right_buf[1]);
+    if (right % 10 != prev_right % 10) {
+      this->display->printf(x + xstep, ypos + y - 8, font, color, display::TextAlign::BASELINE_LEFT, "%d",
+                            (int) (right % 10));
+      this->display->printf(x + xstep, ypos + y, font, color, display::TextAlign::BASELINE_LEFT, "%d",
+                            (int) (prev_right % 10));
+    } else {
+      this->display->printf(x + xstep, ypos, font, color, display::TextAlign::BASELINE_LEFT, "%d", (int) (right % 10));
+    }
+  } else {
+    this->display->printf(x, ypos, font, color, display::TextAlign::BASELINE_LEFT, "%s", right_buf);
+  }
+
+  if (step) {
+    ystep++;
+    if (ystep >= 8 * PIXEL_CLOCK_FLIP_FLOP_SPEED) {
+      state.r = left;
+      state.g = right;
+      state.b = 0;
+    } else {
+      state.b = ystep;
+    }
+  }
+#else
+  this->display->printf(xpos, ypos, font, color, display::TextAlign::BASELINE_CENTER, hide_sep ? "%02d %02d" : "%02d:%02d",
+                        (int) left, (int) right);
+#endif
 }
 #endif
 
@@ -3114,5 +3305,8 @@ void PixelClockExpiredScreenTrigger::process(const std::string &iconname, const 
 void PixelClockNextClockTrigger::process() { this->trigger(); }
 void PixelClockShowDisplayTrigger::process(bool state) { this->trigger(state); }
 void PixelClockNightModeTrigger::process(bool state) { this->trigger(state); }
+#ifdef PIXEL_CLOCK_USE_TIMER
+void PixelClockTimerFinishedTrigger::process(const std::string &iconname) { this->trigger(iconname); }
+#endif
 
 }  // namespace esphome::pixel_clock
