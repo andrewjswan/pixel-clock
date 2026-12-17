@@ -17,4 +17,4 @@ help wanted:
   - '/(\s|^)(help|need|info)(:|\s|$)/i'
 
 pixel clock:
-  - '/(\s|^)(pixel-clock)(:|\s|$)/i'
+  - '/(\s|^)(pixel(-|\s|_)clock)(:|\s|$)/i'
