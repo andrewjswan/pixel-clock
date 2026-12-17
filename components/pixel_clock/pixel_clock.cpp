@@ -1426,7 +1426,7 @@ void PixelClock::tick() {
           this->force_screen(this->queue[i]->icon_name, MODE_TIMER_SCREEN);
         }
         hold_timer = MAXQUEUE;
-        break;
+        continue;
       }
 
       uint8_t hold_mode = this->queue[i]->progressbar_back_color.b;
