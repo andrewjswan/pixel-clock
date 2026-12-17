@@ -1,15 +1,3 @@
-/**
- * @file pixel_clock.cpp
- * @author Lubeda and a lot helper
- * @contributor Andrew J.Swan
- * @brief  The main file for the custom component
- * @version 1.0
- * @date 2024-06-11
- *
- * @copyright Copyright (c) 2024-2026
- *
- */
-
 #include "pixel_clock.h"
 
 #include "esphome/core/defines.h"
