@@ -2086,7 +2086,8 @@ void PixelClock::timer_screen(std::string iconname, int32_t lifetime, int32_t ho
   screen->endtime = this->get_tick() + dur * 1000.0f + 5000.0f;
 
   // Pack timer metadata into existing Color fields (0 bytes extra RAM per queue slot):
-  // progressbar_back_color: r = duration high byte, g = duration low byte, b = hold mode (0..2), w = show progress (0/1)
+  // progressbar_back_color: r = duration high byte, g = duration low byte, b = hold mode (0..2), w = show progress
+  // (0/1)
   screen->progressbar_back_color = Color((dur >> 8) & 0xFF, dur & 0xFF, hold_mode, show_progress ? 1 : 0);
 
   // Initialize previous digits to avoid false flip-flop animation on first frame
@@ -2103,8 +2104,8 @@ void PixelClock::timer_screen(std::string iconname, int32_t lifetime, int32_t ho
   for (auto *t : on_add_screen_triggers_) {
     t->process(screen->icon_name, (uint8_t) screen->mode);
   }
-  ESP_LOGD(TAG, "Timer screen icon: %d iconname: %s duration: %u hold: %u screen_time: %d", icon, iconname.c_str(),
-           dur, hold_mode, (int) screen_time);
+  ESP_LOGD(TAG, "Timer screen icon: %d iconname: %s duration: %u hold: %u screen_time: %d", icon, iconname.c_str(), dur,
+           hold_mode, (int) screen_time);
   screen->status();
 
   if (hold_mode == 2) {
@@ -2199,8 +2200,8 @@ void PixelClock::draw_timer(uint16_t rem_sec, esphome::display::BaseFont *font, 
     }
   }
 #else
-  this->display->printf(xpos, ypos, font, color, display::TextAlign::BASELINE_CENTER, hide_sep ? "%02d %02d" : "%02d:%02d",
-                        (int) left, (int) right);
+  this->display->printf(xpos, ypos, font, color, display::TextAlign::BASELINE_CENTER,
+                        hide_sep ? "%02d %02d" : "%02d:%02d", (int) left, (int) right);
 #endif
 }
 #endif
