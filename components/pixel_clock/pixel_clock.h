@@ -86,7 +86,8 @@ enum show_mode : uint8_t {
   MODE_TEXT_PROGRESS = 24,
   MODE_PROGNOSIS_SCREEN = 25,
   MODE_RAINBOW_ALERT_SCREEN = 26,
-  MODE_ALERT_TEXT_SCREEN = 27
+  MODE_ALERT_TEXT_SCREEN = 27,
+  MODE_TIMER_SCREEN = 28
 };
 
 class PixelClock_Queue;
@@ -100,6 +101,9 @@ class PixelClockNextClockTrigger;
 class PixelClockStartRunningTrigger;
 class PixelClockShowDisplayTrigger;
 class PixelClockNightModeTrigger;
+#ifdef PIXEL_CLOCK_USE_TIMER
+class PixelClockTimerFinishedTrigger;
+#endif
 
 #if defined(USE_API)
 class PixelClock final : public PollingComponent,
@@ -126,6 +130,9 @@ class PixelClock final : public PollingComponent
   std::vector<PixelClockAddScreenTrigger *> on_add_screen_triggers_;
   std::vector<PixelClockShowDisplayTrigger *> on_show_display_triggers_;
   std::vector<PixelClockNightModeTrigger *> on_night_mode_triggers_;
+#ifdef PIXEL_CLOCK_USE_TIMER
+  std::vector<PixelClockTimerFinishedTrigger *> on_timer_finished_triggers_;
+#endif
 
   PixelClock_Queue *find_icon_queue_element(uint8_t icon);
   PixelClock_Queue *find_mode_queue_element(uint8_t mode);
@@ -434,6 +441,11 @@ class PixelClock final : public PollingComponent
                             bool default_font = true);
   void rainbow_date_screen(int32_t lifetime = D_LIFETIME, int32_t screen_time = D_SCREEN_TIME,
                            bool default_font = true);
+#ifdef PIXEL_CLOCK_USE_TIMER
+  void timer_screen(std::string icon, int32_t lifetime = 60, int32_t hold = 0, int32_t screen_time = D_SCREEN_TIME,
+                    bool default_font = true, bool show_progress = true, int32_t r = C_BLACK, int32_t g = C_BLACK,
+                    int32_t b = C_BLACK);
+#endif
   void del_screen(std::string icon, int32_t mode = MODE_ICON_SCREEN);
 
   void draw_alarm();
@@ -463,6 +475,12 @@ class PixelClock final : public PollingComponent
   void draw_rainbow_text(const std::string &text, esphome::display::BaseFont *font, int32_t xpos, int32_t ypos);
 #endif
   void draw_text(const std::string &text, esphome::display::BaseFont *font, Color color, int32_t xpos, int32_t ypos);
+
+#ifdef PIXEL_CLOCK_USE_TIMER
+  void draw_timer(uint8_t left, uint8_t right, uint8_t sep_blink, esphome::display::BaseFont *font, Color color,
+                  int32_t xpos, int32_t ypos, Color &flip_state);
+  void trigger_timer_finished(const std::string &icon_name);
+#endif
 
   void set_replace_time_date_active(bool b = false);
   void set_weekday_char_count(uint8_t i);
@@ -496,6 +514,11 @@ class PixelClock final : public PollingComponent
   void add_on_start_running_trigger(PixelClockStartRunningTrigger *t) { this->on_start_running_triggers_.push_back(t); }
   void add_on_show_display_trigger(PixelClockShowDisplayTrigger *t) { this->on_show_display_triggers_.push_back(t); }
   void add_on_night_mode_trigger(PixelClockNightModeTrigger *t) { this->on_night_mode_triggers_.push_back(t); }
+#ifdef PIXEL_CLOCK_USE_TIMER
+  void add_on_timer_finished_trigger(PixelClockTimerFinishedTrigger *t) {
+    this->on_timer_finished_triggers_.push_back(t);
+  }
+#endif
   void update();
 
   uint8_t get_brightness();
@@ -601,6 +624,14 @@ class PixelClockNightModeTrigger : public Trigger<bool> {
   explicit PixelClockNightModeTrigger(PixelClock *parent) { parent->add_on_night_mode_trigger(this); }
   void process(bool);
 };
+
+#ifdef PIXEL_CLOCK_USE_TIMER
+class PixelClockTimerFinishedTrigger : public Trigger<std::string> {
+ public:
+  explicit PixelClockTimerFinishedTrigger(PixelClock *parent) { parent->add_on_timer_finished_trigger(this); }
+  void process(const std::string &);
+};
+#endif
 
 /**
  * @brief Class for icon handling and type/animation control
