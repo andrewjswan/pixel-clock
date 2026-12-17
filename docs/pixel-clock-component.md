@@ -315,6 +315,8 @@ Each pixel is output depending on the bit that is set in its value byte, for exa
 
 **fire_screen** (optional, boolean, default: true): Controls the ability to use the fire screen. Not available with the `esp-idf` framework (disabled automatically).
 
+**timer_screen** (optional, boolean, default: false): Enables the standalone countdown timer screen (`MODE_TIMER_SCREEN`) and the `on_timer_finished` automation trigger.
+
 ## Screens and Modes
 
 Screen|Mode|Value|
@@ -346,6 +348,7 @@ Screen|Mode|Value|
 |icon_prognosis_screen|[MODE_PROGNOSIS_SCREEN](screens.md#mode_prognosis_screen)| 25|
 |rainbow_alert_screen|MODE_RAINBOW_ALERT_SCREEN| 26|
 |alert_text_screen|MODE_ALERT_TEXT_SCREEN| 27|
+|timer_screen|MODE_TIMER_SCREEN| 28|
 
 ## Icons and Animations
 
@@ -500,6 +503,7 @@ Numerous features are accessible with services from home assistant and lambdas t
 |show_icon_indicator|"r", "g", "b", "size", "pos", "height"|shows the line indicator in the Icons area on the specified screens, in the specified color and at the specified vertical position|
 |hide_icon_indicator|none|hides the icon indicator|
 |expand_icon_to_9|"mode"|Extends the icon display on the clock screen and date screen by one line (9 pixels wide). Mode 0 (default) - do not expand. Mode 1 - expand only on the clock screen. Mode 2 - expand only on the date screen. Mode 3 - expand on the screen with clock and on the screen with date. [More info](https://github.com/lubeda/EspHoMaTriXv2/pull/179)|
+|timer_screen|"icon_name", "lifetime", "hold", "screen_time", "default_font", "show_progress", "r", "g", "b"|requires `timer_screen: true`; starts an autonomous countdown timer (`lifetime` in seconds, max `65535`). Set `r, g, b` to `0, 0, 0` for automatic green → yellow → red coloring|
 
 ### Parameter description
 
@@ -517,6 +521,8 @@ Numerous features are accessible with services from home assistant and lambdas t
 - **value**: the brightness 0...255
 - **prognosis**: 24 triplets of digits (72 in total), each triplet, one point on the prognosis bar in the specified color in the triplet color. Like: [200,200,200, ..., 100,100,100] see [details](https://github.com/lubeda/EspHoMaTriXv2/issues/149)
 - **shift_time**: duration in minutes over which the 24-pixel forecast bar shifts to the left until empty (quantized in 5-minute steps, max `1275` minutes; `0` disables shifting). Updates the screen lifetime to match `shift_time`.
+- **hold**: timer screen focus mode (`0` — rotate normally in the queue, `1` — hold focus during the final 60 seconds, `2` — hold focus immediately until finished).
+- **show_progress**: display a remaining-time progress bar on the bottom row of the timer screen (`true`/`false`).
 
 !!! example annotate "Text Screen like Alert Text Screen"
 
@@ -678,6 +684,50 @@ You can use the `|two` modifier in the `icons` list (supported for 1, 2, or 3 ic
 4. Shifts all 24 pixels out over `120` minutes (1 pixel every 5 minutes) and synchronizes the screen lifetime.
 5. Trailing background color for vacated pixels (`0, 0, 0` turns them off).
 
+### Autonomous Timer
+
+When `timer_screen: true` is enabled in YAML, you can run standalone countdown timers directly on the device without per-second updates from Home Assistant:
+
+- Automatically displays `HH:MM` for durations `>= 3600` seconds (up to `65535` seconds) and switches to `MM:SS` below `3600` seconds.
+- When `(r, g, b)` is set to `(0, 0, 0)`, the timer uses dynamic traffic-light coloring: **green** initially, **yellow** during the final 20% of the duration, and **red** during the final 60 seconds.
+- Upon reaching `00:00`, the timer fires `on_timer_finished` (passing the timer's screen ID in `icon`) and holds `00:00` on the display for 5 seconds before removing itself.
+- Supports `icon|!id` to bypass `night_mode` and `del_screen` (mode `28`) to cancel early.
+
+!!! warning
+    While a timer is actively holding focus (`hold: 2`, the final 60 seconds with `hold: 1`, or the 5-second `00:00` completion window), calling `force_screen` on another regular screen will be immediately overridden by the timer. Only alert screens (`alert_screen`, `alert_text_screen`, `rainbow_alert_screen`) take priority over timer focus.
+
+!!! example annotate "Starting a Timer and Playing a Buzzer Sound on Finish"
+
+    ``` { .yaml .copy .annotate }
+    pixel_clock:
+      id: rgb8x32
+      timer_screen: true
+      on_timer_finished:
+        - if:
+            condition:
+              lambda: 'return icon == "!tea";'
+            then:
+              - rtttl.play: "tea:d=4,o=5,b=140:e6,g6,b6"
+
+    # Home Assistant service call
+    service: esphome.pixel_clock_timer_screen
+    data:
+      icon_name: "bell|!tea" (1)
+      lifetime: 180 (2)
+      hold: 1 (3)
+      screen_time: 10
+      default_font: true
+      show_progress: true
+      r: 0
+      g: 0
+      b: 0 (4)
+    ```
+
+1. Uses the `bell` icon with screen ID `!tea` (bypasses night mode).
+2. Duration in seconds (`180` seconds = 3 minutes).
+3. Rotates in the queue until the final 60 seconds, then holds focus on the display.
+4. `0, 0, 0` enables automatic green → yellow → red color transitions.
+
 ## Local Triggers and Lambdas
 
 Component triggers and C++ lambdas allow local management without relying on Home Assistant automations.
@@ -693,6 +743,7 @@ Component triggers and C++ lambdas allow local management without relying on Hom
 - **`on_show_display`**: Triggered on display state changes (provides `state`).
 - **`on_night_mode`**: Triggered when night mode toggles (provides `state`).
 - **`on_expired_screen`**: Triggered when a screen expires and is removed from the queue (provides `icon` and `text`).
+- **`on_timer_finished`**: Triggered once when an autonomous timer reaches `00:00` (provides `icon` containing the timer's screen ID). Requires `timer_screen: true`.
 
 !!! example annotate "Triggers and physical buttons usage"
 

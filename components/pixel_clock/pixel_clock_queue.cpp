@@ -162,6 +162,12 @@ void PixelClock_Queue::status() {
       ESP_LOGD(TAG, "Queue: Fire for: %.1f sec", this->screen_time_ / 1000.0);
       break;
 
+#ifdef PIXEL_CLOCK_USE_TIMER
+    case MODE_TIMER_SCREEN:
+      ESP_LOGD(TAG, "Queue: Timer screen: \"%s\" for: %.1f sec", this->icon_name.c_str(), this->screen_time_ / 1000.0);
+      break;
+#endif
+
 #ifndef USE_ESP8266
     case MODE_BITMAP_SCREEN:
       ESP_LOGD(TAG, "Queue: Bitmap for: %.1f sec", this->screen_time_ / 1000.0);
@@ -273,6 +279,10 @@ std::string PixelClock_Queue::get_infotext() const {
       return "bitmap stack: " + this->text;
     case MODE_FIRE:
       return "fire";
+#ifdef PIXEL_CLOCK_USE_TIMER
+    case MODE_TIMER_SCREEN:
+      return "timer: " + this->icon_name;
+#endif
     default:
       return "";
   }
@@ -1082,6 +1092,52 @@ void PixelClock_Queue::draw() {
           }
         }
       } break;
+#endif
+
+#ifdef PIXEL_CLOCK_USE_TIMER
+      case MODE_TIMER_SCREEN: {
+        // Compute remaining active countdown seconds (excluding the 5000ms final 00:00 window)
+        float rem_ms = (this->endtime - 5000.0f) - this->config_->get_tick();
+        uint16_t rem_sec = (rem_ms > 0.0f) ? static_cast<uint16_t>(std::ceil(rem_ms / 1000.0f)) : 0;
+        uint16_t total_sec = (static_cast<uint16_t>(this->progressbar_back_color.r) << 8) |
+                             static_cast<uint16_t>(this->progressbar_back_color.g);
+
+        // Use fixed RGB color if provided, otherwise automatic traffic-light coloring
+        if (this->text_color.r + this->text_color.g + this->text_color.b > C_BLACK) {
+          color_ = this->text_color;
+        } else if (rem_sec <= 60) {
+          color_ = Color(255, 0, 0);
+        } else if (total_sec > 0 && rem_sec * 5 <= total_sec) {
+          color_ = Color(255, 200, 0);
+        } else {
+          color_ = Color(0, 255, 0);
+        }
+
+        uint8_t offset = (this->config_->icon_to_9 == 3) ? 21 : 20;
+        this->config_->draw_timer(rem_sec, font, color_, xoffset + offset, this->ypos() + yoffset,
+                                  this->progressbar_color);
+        // Draw left icon (supports icon_to_9 == 3 expansion)
+        bool wide = (this->config_->icon_to_9 == 3);
+        if (this->icon != BLANKICON) {
+          this->config_->display->line(wide ? 9 : 8, this->ypos(), wide ? 9 : 8, this->ypos() + 7,
+                                       esphome::display::COLOR_OFF);
+          if (wide && !is_pseudo_icon(this->icon)) {
+            this->draw_icon_at(1, this->ypos(), this->icon);
+          }
+          this->draw_icon_at(0, this->ypos(), this->icon);
+          if (wide && (this->icon == SOLIDICON || this->icon == CALENDARICON)) {
+            this->draw_icon_at(1, this->ypos(), this->icon);
+          }
+        }
+
+        // Draw optional bottom progress bar (flag stored in progressbar_back_color.w)
+        if (this->progressbar_back_color.w != 0 && total_sec > 0 && rem_sec > 0) {
+          int32_t bar_x0 = wide ? 10 : 9;
+          int32_t bar_len = static_cast<int32_t>(rem_sec) * (31 - bar_x0) / total_sec;
+          this->config_->display->line(bar_x0, this->ypos() + 7, bar_x0 + bar_len, this->ypos() + 7, color_);
+        }
+        break;
+      }
 #endif
 
       default:
