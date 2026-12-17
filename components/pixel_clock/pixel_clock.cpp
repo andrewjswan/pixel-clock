@@ -1409,6 +1409,14 @@ void PixelClock::tick() {
     float earliest_hold_end = INFINITY;
     bool expired_shown = false;
 
+    // Alert screens take visual priority over timer hold/focus
+    bool alert_active = false;
+    if (this->screen_pointer != MAXQUEUE && this->queue[this->screen_pointer]->endtime > ts) {
+      uint8_t cur_mode = this->queue[this->screen_pointer]->mode;
+      alert_active = (cur_mode == MODE_ALERT_SCREEN || cur_mode == MODE_RAINBOW_ALERT_SCREEN ||
+                      cur_mode == MODE_ALERT_TEXT_SCREEN);
+    }
+
     for (uint8_t i = 0; i < MAXQUEUE; i++) {
       if (this->queue[i]->mode != MODE_TIMER_SCREEN || this->queue[i]->endtime <= ts) {
         continue;
@@ -1418,14 +1426,16 @@ void PixelClock::tick() {
       float rem_ms = (this->queue[i]->endtime - 5000.0f) - ts;
       if (rem_ms <= 0.0f) {
         expired_shown = true;
-        // Fire on_timer_finished once and force screen to front for the remaining 5s
+        // Fire on_timer_finished once and force screen to front for the remaining 5s (unless an alert is active)
         if (this->queue[i]->progressbar_color.w == 0) {
           this->queue[i]->progressbar_color.w = 1;
           this->queue[i]->screen_time_ = 5000.0f;
           for (auto *t : this->on_timer_finished_triggers_) {
             t->process(this->queue[i]->icon_name);
           }
-          this->force_screen(this->queue[i]->icon_name, MODE_TIMER_SCREEN);
+          if (!alert_active) {
+            this->force_screen(this->queue[i]->icon_name, MODE_TIMER_SCREEN);
+          }
         }
         continue;
       }
@@ -1437,7 +1447,7 @@ void PixelClock::tick() {
       }
     }
 
-    if (!expired_shown && hold_timer != MAXQUEUE && this->screen_pointer != hold_timer) {
+    if (!alert_active && !expired_shown && hold_timer != MAXQUEUE && this->screen_pointer != hold_timer) {
       this->queue[hold_timer]->screen_time_ = (this->queue[hold_timer]->endtime - 5000.0f) - ts;
       this->force_screen(this->queue[hold_timer]->icon_name, MODE_TIMER_SCREEN);
     }
