@@ -693,6 +693,9 @@ When `timer_screen: true` is enabled in YAML, you can run standalone countdown t
 - Upon reaching `00:00`, the timer fires `on_timer_finished` (passing the timer's screen ID in `icon`) and holds `00:00` on the display for 5 seconds before removing itself.
 - Supports `icon|!id` to bypass `night_mode` and `del_screen` (mode `28`) to cancel early.
 
+!!! warning
+    While a timer is actively holding focus (`hold: 2`, the final 60 seconds with `hold: 1`, or the 5-second `00:00` completion window), calling `force_screen` on another regular screen will be immediately overridden by the timer. Only alert screens (`alert_screen`, `alert_text_screen`, `rainbow_alert_screen`) take priority over timer focus.
+
 !!! example annotate "Starting a Timer and Playing a Buzzer Sound on Finish"
 
     ``` { .yaml .copy .annotate }
