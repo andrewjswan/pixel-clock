@@ -477,9 +477,8 @@ class PixelClock final : public PollingComponent
   void draw_text(const std::string &text, esphome::display::BaseFont *font, Color color, int32_t xpos, int32_t ypos);
 
 #ifdef PIXEL_CLOCK_USE_TIMER
-  void draw_timer(uint8_t left, uint8_t right, uint8_t sep_blink, esphome::display::BaseFont *font, Color color,
-                  int32_t xpos, int32_t ypos, Color &flip_state);
-  void trigger_timer_finished(const std::string &icon_name);
+  void draw_timer(uint16_t rem_sec, esphome::display::BaseFont *font, Color color, int32_t xpos, int32_t ypos,
+                  Color &state);
 #endif
 
   void set_replace_time_date_active(bool b = false);
