@@ -184,6 +184,11 @@ void PixelClock_Queue::status() {
 }
 
 bool PixelClock_Queue::is_allowed_in_night_mode() const {
+  // Screens with explicit ID starting with '!' (e.g. "icon|!id") bypass night mode
+  if (!this->icon_name.empty() && this->icon_name[0] == '!') {
+    return true;
+  }
+
   for (auto id : PIXEL_CLOCK_CONF_NIGHT_MODE_SCREENS) {
     if (this->mode == id) {
       return true;

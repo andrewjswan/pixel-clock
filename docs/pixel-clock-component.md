@@ -256,6 +256,7 @@ Each pixel is output depending on the bit that is set in its value byte, for exa
 
 !!! note annotate
     When `night mode` is enabled, only the screens (1) specified in `night_mode_screens` are displayed (**default:** 2, 3, 16) the other screens can be added, deleted, and will follow their life cycle but will not be displayed. { .annotate }
+    You can also bypass `night mode` for individual screens by prefixing their explicit [screen identifier](#screen-id) with `!` (for example, `icon|!id`).
     Services:
     - `night_mode_on` - turn `night mode` on
     - `night_mode_off` - turn `night mode` off
@@ -583,6 +584,14 @@ If the screen identifier is specified, then all work on identification of the sc
 
     `icon_name: plant|03`
     Show screen with icon `plant` and screen_id `03`
+
+!!! tip "Bypassing Night Mode (`icon|!screen_id`)"
+
+    If you prefix an explicit `screen_id` with `!` (for example, `alert|!urgent`), the screen will always be displayed even when `night_mode` is active, regardless of the `night_mode_screens` list:
+
+    - `alert` or `alert|normal` — stored with ID `alert` / `normal`; hidden during night mode unless its mode is listed in `night_mode_screens`.
+    - `alert|!urgent` — stored with ID `!urgent`; always displayed during night mode and treated as a separate slot in the queue.
+    - `del_screen` with `icon_name: "alert|!*"` (or `"!*"`) — deletes all night-mode bypass screens matching the prefix.
 
 ### Icon Text
 
