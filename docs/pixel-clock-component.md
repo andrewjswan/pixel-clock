@@ -709,6 +709,12 @@ When `timer_screen: true` is enabled in YAML, you can run standalone countdown t
             then:
               - rtttl.play: "tea:d=4,o=5,b=140:e6,g6,b6"
 
+    # ESPHome service call
+    on_...:
+      - lambda: |-
+          // icon_name, lifetime (sec), hold (0..2), screen_time (sec), default_font, show_progress, r, g, b
+          id(rgb8x32)->timer_screen("bell|!tea", 180, 1, 10, true, true, 0, 0, 0);
+
     # Home Assistant service call
     service: esphome.pixel_clock_timer_screen
     data:
