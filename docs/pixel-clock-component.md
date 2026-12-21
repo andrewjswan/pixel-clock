@@ -843,13 +843,28 @@ The `light` component is used by the `addressable_light` display and referenced 
         num_leds: 256
         chipset: ws2812
         name: "${devicename} Light"
-        restore_mode: ALWAYS_OFF
+        initial_state:
+          state: ON
+          brightness: 100%
+          red: 0%
+          green: 0%
+          blue: 0%
         on_turn_on:
           lambda: |-
             id(ehmtx_display)->set_enabled(false);
         on_turn_off:
           lambda: |-
             id(ehmtx_display)->set_enabled(true);
+    ```
+
+!!! note "ESPHome 2026.12+ Compatibility (`initial_state`)"
+    Starting with **ESPHome 2026.12.0**, `addressable_light` scales every pixel by the parent light's brightness and stays dark if the light boots `OFF`. Setting `initial_state` with `state: ON` and `brightness: 100%` ensures the display renders properly at boot, while setting `red`, `green`, and `blue` to `0%` prevents a white flash before the first frame is drawn.
+
+??? note "Using ESPHome versions older than 2026.12.0"
+    If you are building with **ESPHome 2026.11.x or older**, replace the `initial_state` block above with `restore_mode: ALWAYS_OFF`:
+
+    ``` { .yaml .copy }
+    restore_mode: ALWAYS_OFF
     ```
 
 !!! tip
