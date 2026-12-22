@@ -94,6 +94,7 @@ CONF_ON_ICON_ERROR = "on_icon_error"
 CONF_ON_ADD_SCREEN = "on_add_screen"
 CONF_ON_SHOW_DISPLAY = "on_show_display"
 CONF_ON_NIGHT_MODE = "on_night_mode"
+CONF_ON_TIMER_FINISHED = "on_timer_finished"
 CONF_WEEKDAYTEXT = "weekdays"
 CONF_REPLACE_TIME_DATE_FROM = "replace_time_date_from"
 CONF_REPLACE_TIME_DATE_TO = "replace_time_date_to"
@@ -117,6 +118,7 @@ CONF_LBINDICATOR = "left_bottom_indicator"
 CONF_ICINDICATOR = "icon_indicator"
 CONF_GAUGE = "gauge"
 CONF_FIRE = "fire_screen"
+CONF_TIMER = "timer_screen"
 
 SVG_ICONSTART = '<svg width="80px" height="80px" viewBox="0 0 80 80">'
 SVG_FULL_SCREEN_START = '<svg width="320px" height="80px" viewBox="0 0 320 80">'
@@ -165,6 +167,11 @@ ShowDisplayTrigger = pixel_clock_ns.class_(
 NightModeTrigger = pixel_clock_ns.class_(
     "PixelClockNightModeTrigger",
     automation.Trigger.template(cg.bool_),
+)
+
+TimerFinishedTrigger = pixel_clock_ns.class_(
+    "PixelClockTimerFinishedTrigger",
+    automation.Trigger.template(cg.std_string),
 )
 
 PIXEL_CLOCK_SCHEMA = cv.Schema(
@@ -227,6 +234,7 @@ PIXEL_CLOCK_SCHEMA = cv.Schema(
         cv.Optional(CONF_ICINDICATOR, default=True): cv.boolean,
         cv.Optional(CONF_GAUGE, default=True): cv.boolean,
         cv.Optional(CONF_FIRE, default=True): cv.boolean,
+        cv.Optional(CONF_TIMER, default=False): cv.boolean,
         cv.Optional(CONF_NIGHT_MODE_SCREENS, default=DEFAULT_NIGHT_MODE_SCREENS): cv.All(
             cv.ensure_list(
                 cv.one_of(
@@ -253,6 +261,7 @@ PIXEL_CLOCK_SCHEMA = cv.Schema(
                     24,
                     25,
                     26,
+                    28,
                 ),
             ),
             cv.Length(min=1, max=5),
@@ -283,6 +292,7 @@ PIXEL_CLOCK_SCHEMA = cv.Schema(
                     24,
                     25,
                     26,
+                    28,
                 ),
             ),
             cv.Length(min=1, max=5),
@@ -346,6 +356,11 @@ PIXEL_CLOCK_SCHEMA = cv.Schema(
         cv.Optional(CONF_ON_NIGHT_MODE): automation.validate_automation(
             {
                 cv.GenerateID(CONF_TRIGGER_ID): cv.declare_id(NightModeTrigger),
+            },
+        ),
+        cv.Optional(CONF_ON_TIMER_FINISHED): automation.validate_automation(
+            {
+                cv.GenerateID(CONF_TRIGGER_ID): cv.declare_id(TimerFinishedTrigger),
             },
         ),
     },
@@ -795,6 +810,9 @@ async def to_code(config: dict[str, Any]) -> None:  # noqa: C901, PLR0912, PLR09
     if config[CONF_FIRE]:
         cg.add_define("PIXEL_CLOCK_USE_FIRE_PLUGIN")
         _LOGGER.info("[X] Fire screen")
+    if config[CONF_TIMER]:
+        cg.add_define("PIXEL_CLOCK_USE_TIMER")
+        _LOGGER.info("[X] Timer screen")
 
     for conf in config.get(CONF_ON_NEXT_SCREEN, []):
         trigger = cg.new_Pvariable(conf[CONF_TRIGGER_ID], var)
@@ -843,5 +861,10 @@ async def to_code(config: dict[str, Any]) -> None:  # noqa: C901, PLR0912, PLR09
     for conf in config.get(CONF_ON_NIGHT_MODE, []):
         trigger = cg.new_Pvariable(conf[CONF_TRIGGER_ID], var)
         await automation.build_automation(trigger, [(cg.bool_, "state")], conf)
+
+    if config[CONF_TIMER]:
+        for conf in config.get(CONF_ON_TIMER_FINISHED, []):
+            trigger = cg.new_Pvariable(conf[CONF_TRIGGER_ID], var)
+            await automation.build_automation(trigger, [(cg.std_string, "icon")], conf)
 
     await cg.register_component(var, config)
