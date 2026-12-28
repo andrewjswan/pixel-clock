@@ -32,7 +32,7 @@ CODEOWNERS = ["@andrewjswan", "@lubeda"]
 
 DEPENDENCIES = ["display", "light"]
 
-AUTO_LOAD = ["json", "image", "animation", "web_server_base"]
+AUTO_LOAD = ["json", "image", "animation"]
 
 _LOGGER.info("Load Pixel-Clock component https://github.com/andrewjswan/pixel-clock")
 _LOGGER.info("If you like the Pixel-Clock, you can support it with a star ⭐ on GitHub.")

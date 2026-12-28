@@ -172,7 +172,7 @@ void PixelClock::show_ltindicator(int32_t r, int32_t g, int32_t b, int32_t size)
 void PixelClock::show_lcindicator(int32_t r, int32_t g, int32_t b, int32_t size) {
   if (size > 0) {
     this->lcindicator_color = Color((uint8_t) r, (uint8_t) g, (uint8_t) b);
-    this->display_indicator = this->IntToBits(this->display_indicator, size % 5, 4, 14);
+    this->display_indicator = this->IntToBits(this->display_indicator, size % 5, 4, 13);
     ESP_LOGD(TAG, "Show indicator (center left) size: %d r: %d g: %d b: %d", (int) (size % 5), (int) r, (int) g,
              (int) b);
   } else {
@@ -275,7 +275,7 @@ void PixelClock::hide_ltindicator() {
  *
  */
 void PixelClock::hide_lcindicator() {
-  this->display_indicator = this->IntToBits(this->display_indicator, 0, 4, 14);
+  this->display_indicator = this->IntToBits(this->display_indicator, 0, 4, 13);
   ESP_LOGD(TAG, "Hide indicator (center left)");
 }
 #endif
@@ -506,6 +506,15 @@ void PixelClock::bitmap_screen(std::string text, int32_t lifetime, int32_t scree
     id = get_screen_id(text);
   }
 
+  JsonDocument doc;
+  if (deserializeJson(doc, ic) || !doc.is<JsonArray>()) {
+    return;
+  }
+  JsonArray array = doc.as<JsonArray>();
+  if (array.size() > 256) {
+    return;
+  }
+
 #ifdef PIXEL_CLOCK_ADV_BITMAP
   PixelClock_Queue *screen = this->find_mode_icon_queue_element(MODE_BITMAP_SCREEN, id);
 #else
@@ -514,16 +523,10 @@ void PixelClock::bitmap_screen(std::string text, int32_t lifetime, int32_t scree
 
 #ifdef PIXEL_CLOCK_ADV_BITMAP
   if (screen->bitmap == NULL) {
-    screen->bitmap = new Color[256];
+    screen->bitmap = new Color[256]();
   }
 #endif
 
-  JsonDocument doc;
-  deserializeJson(doc, ic);
-  JsonArray array = doc.as<JsonArray>();
-  if (array.size() > 256) {
-    return;
-  }
   // extract the values
   uint16_t i = 0;
   for (JsonVariant v : array) {
@@ -576,6 +579,15 @@ void PixelClock::bitmap_small(std::string icon, std::string text, int32_t lifeti
     id = get_screen_id(icon);
   }
 
+  JsonDocument doc;
+  if (deserializeJson(doc, ic) || !doc.is<JsonArray>()) {
+    return;
+  }
+  JsonArray array = doc.as<JsonArray>();
+  if (array.size() > 64) {
+    return;
+  }
+
   PixelClock_Queue *screen = this->find_mode_icon_queue_element(MODE_BITMAP_SMALL, id);
 
   screen->text = text;
@@ -591,15 +603,9 @@ void PixelClock::bitmap_small(std::string icon, std::string text, int32_t lifeti
   }
 
   if (screen->sbitmap == NULL) {
-    screen->sbitmap = new Color[64];
+    screen->sbitmap = new Color[64]();
   }
 
-  JsonDocument doc;
-  deserializeJson(doc, ic);
-  JsonArray array = doc.as<JsonArray>();
-  if (array.size() > 64) {
-    return;
-  }
   // extract the values
   uint16_t i = 0;
   for (JsonVariant v : array) {
@@ -638,6 +644,15 @@ void PixelClock::rainbow_bitmap_small(std::string icon, std::string text, int32_
     id = get_screen_id(icon);
   }
 
+  JsonDocument doc;
+  if (deserializeJson(doc, ic) || !doc.is<JsonArray>()) {
+    return;
+  }
+  JsonArray array = doc.as<JsonArray>();
+  if (array.size() > 64) {
+    return;
+  }
+
   PixelClock_Queue *screen = this->find_mode_icon_queue_element(MODE_RAINBOW_BITMAP_SMALL, id);
 
   screen->text = text;
@@ -652,15 +667,9 @@ void PixelClock::rainbow_bitmap_small(std::string icon, std::string text, int32_
   }
 
   if (screen->sbitmap == NULL) {
-    screen->sbitmap = new Color[64];
+    screen->sbitmap = new Color[64]();
   }
 
-  JsonDocument doc;
-  deserializeJson(doc, ic);
-  JsonArray array = doc.as<JsonArray>();
-  if (array.size() > 64) {
-    return;
-  }
   // extract the values
   uint16_t i = 0;
   for (JsonVariant v : array) {
@@ -2342,6 +2351,15 @@ void PixelClock::icon_prognosis_screen_rgb(std::string iconname, std::string tex
   std::string id = get_screen_id(iconname);
 
   uint8_t icon = this->find_icon_checked_(ic);
+  JsonDocument doc;
+  if (deserializeJson(doc, prognosis) || !doc.is<JsonArray>()) {
+    return;
+  }
+  JsonArray array = doc.as<JsonArray>();
+  if (array.size() > 72) {
+    return;
+  }
+
   PixelClock_Queue *screen = this->find_mode_icon_queue_element(MODE_PROGNOSIS_SCREEN, id);
 
   screen->text = text;
@@ -2362,12 +2380,6 @@ void PixelClock::icon_prognosis_screen_rgb(std::string iconname, std::string tex
     screen->sbitmap = new Color[24]();
   }
 
-  JsonDocument doc;
-  deserializeJson(doc, prognosis);
-  JsonArray array = doc.as<JsonArray>();
-  if (array.size() > 72) {
-    return;
-  }
   // extract the 24 color values
   uint8_t red = 0;
   uint8_t gre = 0;
@@ -2462,9 +2474,11 @@ PixelClock_Queue *PixelClock::find_free_queue_element() {
   for (size_t i = 0; i < MAXQUEUE; i++) {
     if (this->queue[i]->endtime < ts) {
       ESP_LOGD(TAG, "Free screen: found by endtime %d", i);
+      this->queue[i]->reset();
       return this->queue[i];
     }
   }
+  this->queue[0]->reset();
   return this->queue[0];
 }
 
@@ -2499,7 +2513,7 @@ void PixelClock::set_show_day_of_week(bool b) {
 }
 
 void PixelClock::set_brightness(int32_t value) {
-  if (value < 256) {
+  if (value >= 0 && value < 256) {
     this->target_brightness_ = value;
     float br = (float) value / (float) 255;
     ESP_LOGI(TAG, "Set brightness %d => %.2f %%", (int) value, 100 * br);
@@ -2508,7 +2522,7 @@ void PixelClock::set_brightness(int32_t value) {
 
 #ifdef PIXEL_CLOCK_ADV_BITMAP
 void PixelClock::set_brightness_silent(int32_t value) {
-  if (value < 256) {
+  if (value >= 0 && value < 256) {
     this->target_brightness_ = value;
   }
 }
@@ -3160,7 +3174,7 @@ void PixelClock::draw_rindicator() {
 
 #ifdef PIXEL_CLOCK_LTINDICATOR
 void PixelClock::draw_ltindicator() {
-  uint8_t size = this->BitsToInt(this->display_indicator, 10, 13);
+  uint8_t size = this->BitsToInt(this->display_indicator, 10, 12);
   if (size > 2) {
     this->display->line(0, 2, 2, 0, this->ltindicator_color);
   }

@@ -10,7 +10,6 @@
 #include "esphome/components/animation/animation.h"
 #include "esphome/components/image/image.h"
 #include "esphome/components/time/real_time_clock.h"
-#include "esphome/components/web_server_base/web_server_base.h"
 
 // The fire plugin is not available with the IDF framework, see README.md.
 // fire_screen defaults to true, so this is silently disabled instead of
