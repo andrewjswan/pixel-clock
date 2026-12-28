@@ -54,7 +54,7 @@ const uint16_t POLLINGINTERVAL = 250;
 #define PIXEL_CLOCK_PROGNOSIS_STEP 5  // Prognosis shift step in minutes (max: 255 * 5 = 1275 min)
 #endif
 
-static const char *const PIXEL_CLOCK_VERSION = "2026.11.1";
+static const char *const PIXEL_CLOCK_VERSION = "2026.12.1";
 static const char *const TAG = "pixel-clock";
 
 enum show_mode : uint8_t {
