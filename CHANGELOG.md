@@ -1,5 +1,53 @@
 # Changelog
 
+## [v1.5.1](https://github.com/andrewjswan/pixel-clock/releases/tag/v1.1.5.37/compare/v1.5.0.3...v1.5.1) - 2026-12-28
+
+### What's Changed
+
+### 🚀 Features
+
+- Add autonomous timer screen (`timer_screen`) with `on_timer_finished` trigger @andrewjswan (https://github.com/andrewjswan/pixel-clock/pull/132)
+- ci: Migrate `release-drafter` configuration to v8 syntax @andrewjswan (https://github.com/andrewjswan/pixel-clock/pull/136)
+- Allow individual screens to bypass night mode via `!id` prefix @andrewjswan (https://github.com/andrewjswan/pixel-clock/pull/130)
+
+### 🚋 Pixel Clock aka Tram
+
+- Bump Pixel Clock version to `1.5.1` @andrewjswan (https://github.com/andrewjswan/pixel-clock/pull/139)
+- Fix dark matrix on ESPHome 2026.12+ by setting initial_state on addressable light @andrewjswan (https://github.com/andrewjswan/pixel-clock/pull/134)
+- Fix compilation with ESPHome 2026.12 @andrewjswan (https://github.com/andrewjswan/pixel-clock/pull/131)
+- Cleanup unused submodule (#127) and apply YAML/Ruff linting @andrewjswan (https://github.com/andrewjswan/pixel-clock/pull/128)
+- posix-tz fix @trip5, @andrewjswan (https://github.com/andrewjswan/pixel-clock/pull/127)
+
+### 🧩 Pixel Clock Component
+
+- Bump Pixel Clock Component version to `2026.12.1` @andrewjswan (https://github.com/andrewjswan/pixel-clock/pull/140)
+- Fix indicator bit-field overlap, queue slot reuse, JSON validation, brightness bounds, and unused web_server_base @arfoll, @andrewjswan (https://github.com/andrewjswan/pixel-clock/pull/138)
+- Fix center indicators staying visible after hide @arfoll (https://github.com/andrewjswan/pixel-clock/pull/137)
+- Add autonomous timer screen (`timer_screen`) with `on_timer_finished` trigger @andrewjswan (https://github.com/andrewjswan/pixel-clock/pull/132)
+- Allow individual screens to bypass night mode via `!id` prefix @andrewjswan (https://github.com/andrewjswan/pixel-clock/pull/130)
+
+### 🐛 Bug Fixes
+
+- Fix indicator bit-field overlap, queue slot reuse, JSON validation, brightness bounds, and unused web_server_base @arfoll, @andrewjswan (https://github.com/andrewjswan/pixel-clock/pull/138)
+- Fix center indicators staying visible after hide @arfoll (https://github.com/andrewjswan/pixel-clock/pull/137)
+- Fix dark matrix on ESPHome 2026.12+ by setting initial_state on addressable light @andrewjswan (https://github.com/andrewjswan/pixel-clock/pull/134)
+- Fix compilation with ESPHome 2026.12 @andrewjswan (https://github.com/andrewjswan/pixel-clock/pull/131)
+- posix-tz fix @trip5, @andrewjswan (https://github.com/andrewjswan/pixel-clock/pull/127)
+
+### 🧰 Maintenance
+
+- Add autonomous timer screen (`timer_screen`) with `on_timer_finished` trigger @andrewjswan (https://github.com/andrewjswan/pixel-clock/pull/132)
+- ESP: Bump release-drafter/release-drafter from 7 to 8 [@dependabot\[bot\]](https://github.com/apps/dependabot) (https://github.com/andrewjswan/pixel-clock/pull/135)
+- posix-tz fix @trip5, @andrewjswan (https://github.com/andrewjswan/pixel-clock/pull/127)
+
+### 🤝 Support
+
+If you like the project, you can support it with a star ⭐ on GitHub.
+
+### ✨ Changelog
+
+**Full Changelog**: https://github.com/andrewjswan/pixel-clock/compare/v1.5.0.3...v1.5.1
+
 ## [v1.5.0.3](https://github.com/andrewjswan/pixel-clock/releases/tag/v1.1.5.37/compare/v1.5.0.1...v1.5.0.3) - 2026-11-28
 
 ### What's Changed
@@ -72,11 +120,12 @@ If you like the project, you can support it with a star ⭐ on GitHub.
 
 #### ⚡ Performance & Memory Optimization
 
-* **Reduced firmware size by ~206.6 KB (15.4%) and static RAM by ~5.0 KB:**
+* **Reduced firmware size by \~206.6 KB (15.4%) and static RAM by \~5.0 KB:**
   * **Binary image:** `1,374,691 B` → `1,163,163 B` (`-211,528 B`, Flash usage `74.9%` → `63.4%`, free OTA space `+12%`)
   * **Flash Code (`.text`):** `1,006,244 B` → `812,696 B` (`-193,548 B` / `-19.2%`)
   * **Flash Data (`.rodata`):** `272,804 B` → `255,496 B` (`-17,308 B` / `-6.3%`)
   * **Static DRAM (`.bss` + `.data`):** `58,572 B` → `53,436 B` (`-5,136 B` / `-8.8%`, RAM usage `32.4%` → `29.6%`)
+  
 
 ### 🤝 Support
 
@@ -114,7 +163,7 @@ Starting from version **`2026.11.1`**, the core ESPHome custom component has bee
 - Add `mkdocs-git-revision-date-localized-plugin` @andrewjswan (https://github.com/andrewjswan/pixel-clock/pull/101)
 - Add `MODE_ICON_SCREEN` @andrewjswan (https://github.com/andrewjswan/pixel-clock/pull/100)
 - Add `MODE_ICON_CLOCK` @andrewjswan (https://github.com/andrewjswan/pixel-clock/pull/99)
-- ESP: Bump actions/setup-python from 6 to 7 @[dependabot[bot]](https://github.com/apps/dependabot) (https://github.com/andrewjswan/pixel-clock/pull/98)
+- ESP: Bump actions/setup-python from 6 to 7 @[dependabot\[bot\]](https://github.com/apps/dependabot) (https://github.com/andrewjswan/pixel-clock/pull/98)
 
 ### 🤝 Support
 
@@ -135,9 +184,9 @@ If you like the project, you can support it with a star ⭐ on GitHub.
 ### 🧰 Maintenance
 
 - 2026.7.1: Compatibility with ESPHome 2026.7.0 @andrewjswan (https://github.com/andrewjswan/pixel-clock/pull/96)
-- ESP: Bump actions/checkout from 6 to 7 @[dependabot[bot]](https://github.com/apps/dependabot) (https://github.com/andrewjswan/pixel-clock/pull/95)
+- ESP: Bump actions/checkout from 6 to 7 @[dependabot\[bot\]](https://github.com/apps/dependabot) (https://github.com/andrewjswan/pixel-clock/pull/95)
 - Add `Changelog` to Doc @andrewjswan (https://github.com/andrewjswan/pixel-clock/pull/94)
-- ESP: Bump strumwolf/delete-deployment-environment from 3 to 4 @[dependabot[bot]](https://github.com/apps/dependabot) (https://github.com/andrewjswan/pixel-clock/pull/93)
+- ESP: Bump strumwolf/delete-deployment-environment from 3 to 4 @[dependabot\[bot\]](https://github.com/apps/dependabot) (https://github.com/andrewjswan/pixel-clock/pull/93)
 
 ### 🤝 Support
 
