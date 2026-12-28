@@ -2462,9 +2462,11 @@ PixelClock_Queue *PixelClock::find_free_queue_element() {
   for (size_t i = 0; i < MAXQUEUE; i++) {
     if (this->queue[i]->endtime < ts) {
       ESP_LOGD(TAG, "Free screen: found by endtime %d", i);
+      this->queue[i]->reset();
       return this->queue[i];
     }
   }
+  this->queue[0]->reset();
   return this->queue[0];
 }
 
