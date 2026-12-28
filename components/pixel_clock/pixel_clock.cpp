@@ -2513,7 +2513,7 @@ void PixelClock::set_show_day_of_week(bool b) {
 }
 
 void PixelClock::set_brightness(int32_t value) {
-  if (value < 256) {
+  if (value >= 0 && value < 256) {
     this->target_brightness_ = value;
     float br = (float) value / (float) 255;
     ESP_LOGI(TAG, "Set brightness %d => %.2f %%", (int) value, 100 * br);
@@ -2522,7 +2522,7 @@ void PixelClock::set_brightness(int32_t value) {
 
 #ifdef PIXEL_CLOCK_ADV_BITMAP
 void PixelClock::set_brightness_silent(int32_t value) {
-  if (value < 256) {
+  if (value >= 0 && value < 256) {
     this->target_brightness_ = value;
   }
 }
