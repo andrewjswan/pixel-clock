@@ -3134,7 +3134,9 @@ void PixelClock::draw_alarm() {
 #ifdef PIXEL_CLOCK_RCINDICATOR
 void PixelClock::draw_rcindicator() {
   uint8_t size = this->BitsToInt(this->display_indicator, 3, 6);
-  this->display->line(31, 4 - size / 2, 31, 3 + size / 2, this->rcindicator_color);
+  if (size > 0) {
+    this->display->line(31, 4 - size / 2, 31, 3 + size / 2, this->rcindicator_color);
+  }
 }
 #endif
 
@@ -3177,7 +3179,9 @@ void PixelClock::draw_ltindicator() {
 #ifdef PIXEL_CLOCK_LCINDICATOR
 void PixelClock::draw_lcindicator() {
   uint8_t size = this->BitsToInt(this->display_indicator, 14, 16);
-  this->display->line(0, 4 - size / 2, 0, 3 + size / 2, this->lcindicator_color);
+  if (size > 0) {
+    this->display->line(0, 4 - size / 2, 0, 3 + size / 2, this->lcindicator_color);
+  }
 }
 #endif
 
