@@ -172,7 +172,7 @@ void PixelClock::show_ltindicator(int32_t r, int32_t g, int32_t b, int32_t size)
 void PixelClock::show_lcindicator(int32_t r, int32_t g, int32_t b, int32_t size) {
   if (size > 0) {
     this->lcindicator_color = Color((uint8_t) r, (uint8_t) g, (uint8_t) b);
-    this->display_indicator = this->IntToBits(this->display_indicator, size % 5, 4, 14);
+    this->display_indicator = this->IntToBits(this->display_indicator, size % 5, 4, 13);
     ESP_LOGD(TAG, "Show indicator (center left) size: %d r: %d g: %d b: %d", (int) (size % 5), (int) r, (int) g,
              (int) b);
   } else {
@@ -275,7 +275,7 @@ void PixelClock::hide_ltindicator() {
  *
  */
 void PixelClock::hide_lcindicator() {
-  this->display_indicator = this->IntToBits(this->display_indicator, 0, 4, 14);
+  this->display_indicator = this->IntToBits(this->display_indicator, 0, 4, 13);
   ESP_LOGD(TAG, "Hide indicator (center left)");
 }
 #endif
@@ -3158,7 +3158,7 @@ void PixelClock::draw_rindicator() {
 
 #ifdef PIXEL_CLOCK_LTINDICATOR
 void PixelClock::draw_ltindicator() {
-  uint8_t size = this->BitsToInt(this->display_indicator, 10, 13);
+  uint8_t size = this->BitsToInt(this->display_indicator, 10, 12);
   if (size > 2) {
     this->display->line(0, 2, 2, 0, this->ltindicator_color);
   }
@@ -3176,7 +3176,7 @@ void PixelClock::draw_ltindicator() {
 
 #ifdef PIXEL_CLOCK_LCINDICATOR
 void PixelClock::draw_lcindicator() {
-  uint8_t size = this->BitsToInt(this->display_indicator, 14, 16);
+  uint8_t size = this->BitsToInt(this->display_indicator, 13, 16);
   this->display->line(0, 4 - size / 2, 0, 3 + size / 2, this->lcindicator_color);
 }
 #endif
